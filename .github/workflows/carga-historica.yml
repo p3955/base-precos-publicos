@@ -1,24 +1,52 @@
-name: Carga histórica (um mês por execução)
+name: Carga histórica
 
 on:
   workflow_dispatch:
     inputs:
-      mes:
-        description: "Mês a coletar (AAAA-MM)"
+      de:
+        description: "Primeiro mês (AAAA-MM)"
         required: true
+        default: "2025-10"
+      ate:
+        description: "Último mês (AAAA-MM)"
+        required: true
+        default: "2026-11"
 
 permissions:
   contents: write
 
 jobs:
+  planejar:
+    runs-on: ubuntu-latest
+    outputs:
+      blocos: ${{ steps.p.outputs.blocos }}
+    steps:
+      - id: p
+        name: Dividir o período em blocos de 5 dias
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import datetime as dt, json
+          de = dt.date.fromisoformat("${{ inputs.de }}" + "-01")
+          a = dt.date.fromisoformat("${{ inputs.ate }}" + "-01")
+          fim = (a.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+          fim = min(fim, dt.date.today() - dt.timedelta(days=1))
+          blocos, d = [], de
+          while d <= fim:
+              e = min(d + dt.timedelta(days=4), fim)
+              blocos.append({"de": d.isoformat(), "ate": e.isoformat()})
+              d = e + dt.timedelta(days=1)
+          print("blocos=" + json.dumps(blocos))
+          EOF
+
   coletar:
+    needs: planejar
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
-        bloco: ["01-05", "06-10", "11-15", "16-20", "21-25", "26-31"]
+        bloco: ${{ fromJson(needs.planejar.outputs.blocos) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,13 +55,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Coletar o bloco de dias
-        run: |
-          M="${{ inputs.mes }}"
-          D0="${{ matrix.bloco }}"; A="${D0%-*}"; B="${D0#*-}"
-          ULT=$(date -d "$M-01 +1 month -1 day" +%d)
-          [ "$B" -gt "$ULT" ] && B=$ULT
-          python coleta/coletar.py --de "$M-$A" --ate "$M-$B"
+      - name: Coletar ${{ matrix.bloco.de }} a ${{ matrix.bloco.ate }}
+        run: python coleta/coletar.py --de ${{ matrix.bloco.de }} --ate ${{ matrix.bloco.ate }}
       - name: Gravar no repositório
         if: always()
         run: |
@@ -41,8 +64,8 @@ jobs:
           git config user.email "coleta@users.noreply.github.com"
           git add dados
           git diff --cached --quiet && exit 0
-          git commit -m "Carga ${{ inputs.mes }} dias ${{ matrix.bloco }}"
-          for i in 1 2 3 4 5 6 7 8; do
+          git commit -m "Carga ${{ matrix.bloco.de }} a ${{ matrix.bloco.ate }}"
+          for i in $(seq 1 10); do
             git pull --rebase -q && git push -q && exit 0
             sleep $((RANDOM % 30 + i*10))
           done

@@ -24,8 +24,8 @@ casam com a pesquisa e guarda o que encontrou.
 
 - **Coleta diária** (`coleta-diaria.yml`): roda todo dia às 06:17 (Brasília) e
   coleta os últimos 3 dias que ainda faltam.
-- **Carga histórica** (`carga-historica.yml`): execução manual, um mês por vez
-  (aba *Actions* → *Carga histórica* → *Run workflow* → informar `AAAA-MM`).
+- **Carga histórica** (`carga-historica.yml`): execução manual, qualquer período
+  (aba *Actions* → *Carga histórica* → *Run workflow* → informar o primeiro e o último mês, `AAAA-MM`).
 
 ## Consulta
 
