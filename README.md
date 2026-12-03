@@ -23,7 +23,7 @@ casam com a pesquisa e guarda o que encontrou.
 ## Rotinas automáticas (GitHub Actions)
 
 - **Coleta diária** (`coleta-diaria.yml`): roda todo dia às 06:17 (Brasília) e
-  coleta os últimos 3 dias que ainda faltam.
+  coleta os dias da última semana que ainda faltam (recupera falhas).
 - **Carga histórica** (`carga-historica.yml`): execução manual, qualquer período
   (aba *Actions* → *Carga histórica* → *Run workflow* → informar o primeiro e o último mês, `AAAA-MM`).
 

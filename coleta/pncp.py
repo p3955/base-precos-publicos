@@ -1,5 +1,6 @@
 """Acesso às APIs públicas do PNCP (sem login)."""
 import json
+import random
 import time
 import urllib.error
 import urllib.parse
@@ -10,10 +11,15 @@ CONSULTA = "https://pncp.gov.br/api/consulta/v1"
 PNCP = "https://pncp.gov.br/api/pncp/v1"
 
 
-def get_json(url, tentativas=5, timeout=180):
-    """GET com novas tentativas. Devolve None para 404/204 (sem dados)."""
+def get_json(url, tentativas=10, timeout=180):
+    """GET com novas tentativas. Devolve None para 404/204 (sem dados).
+
+    O PNCP limita o número de requisições (HTTP 429): nesse caso espera
+    o tempo pedido pelo servidor (Retry-After) ou um tempo crescente.
+    """
     erro = None
     for i in range(tentativas):
+        espera = min(300, 5 * 2 ** i)
         try:
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -23,9 +29,14 @@ def get_json(url, tentativas=5, timeout=180):
             if e.code in (404, 204):
                 return None
             erro = e
+            if e.code == 429:
+                ra = e.headers.get("Retry-After")
+                if ra and ra.isdigit():
+                    espera = max(espera, int(ra))
+                espera = max(espera, 30)
         except Exception as e:  # timeout, conexão, JSON truncado
             erro = e
-        time.sleep(min(60, 4 * (i + 1) ** 2))
+        time.sleep(espera + random.uniform(0, 5))
     raise RuntimeError(f"falhou após {tentativas} tentativas: {url} ({erro})")
 
 

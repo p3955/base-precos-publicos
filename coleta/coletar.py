@@ -27,7 +27,7 @@ RAIZ = os.path.join(os.path.dirname(__file__), "..", "dados")
 # 4 concorrência eletr., 5 concorrência presencial, 6 pregão eletr.,
 # 7 pregão presencial, 8 dispensa
 MODALIDADES = [6, 8, 4, 7, 5]
-THREADS = int(os.environ.get("THREADS", "8"))
+THREADS = int(os.environ.get("THREADS", "4"))
 
 
 def caminho(tabela, dia):
@@ -149,7 +149,8 @@ def main():
     a = ap.parse_args()
     if a.ontem:
         hoje = dt.date.today()
-        dias = [hoje - dt.timedelta(days=k) for k in (1, 2, 3)]  # recupera falhas recentes
+        # últimos 7 dias: recupera dias que falharam em execuções anteriores
+        dias = [hoje - dt.timedelta(days=k) for k in range(1, 8)]
         dias.reverse()
     else:
         d0, d1 = dt.date.fromisoformat(a.de), dt.date.fromisoformat(a.ate or a.de)
@@ -160,6 +161,9 @@ def main():
             coletar_dia(d.isoformat(), a.refazer)
         except SystemExit as e:
             print(e, flush=True)
+            erros += 1
+        except Exception as e:  # um dia com erro não derruba os outros
+            print(f"{d}: erro, será refeito na próxima execução ({e})", flush=True)
             erros += 1
     if erros:
         sys.exit(1)
