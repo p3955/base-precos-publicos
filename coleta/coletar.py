@@ -149,23 +149,30 @@ def main():
     a = ap.parse_args()
     if a.ontem:
         hoje = dt.date.today()
-        # últimos 7 dias: recupera dias que falharam em execuções anteriores
-        dias = [hoje - dt.timedelta(days=k) for k in range(1, 8)]
+        # últimos 14 dias: recupera dias que falharam em execuções anteriores
+        # (o PNCP às vezes fica fora do ar ou com o certificado inválido)
+        dias = [hoje - dt.timedelta(days=k) for k in range(1, 15)]
         dias.reverse()
     else:
         d0, d1 = dt.date.fromisoformat(a.de), dt.date.fromisoformat(a.ate or a.de)
         dias = [d0 + dt.timedelta(days=k) for k in range((d1 - d0).days + 1)]
-    erros = 0
+    erros = []
     for d in dias:
         try:
             coletar_dia(d.isoformat(), a.refazer)
         except SystemExit as e:
             print(e, flush=True)
-            erros += 1
+            erros.append(d)
         except Exception as e:  # um dia com erro não derruba os outros
             print(f"{d}: erro, será refeito na próxima execução ({e})", flush=True)
-            erros += 1
-    if erros:
+            erros.append(d)
+    if a.ontem:
+        # na rotina diária, só acusa erro se um dia saiu da janela sem ser coletado
+        perdidos = [d for d in erros if d == dias[0]]
+        if perdidos:
+            print(f"ATENÇÃO: {perdidos[0]} não foi coletado em 14 tentativas diárias", flush=True)
+            sys.exit(1)
+    elif erros:
         sys.exit(1)
 
 

@@ -23,7 +23,7 @@ casam com a pesquisa e guarda o que encontrou.
 ## Rotinas automáticas (GitHub Actions)
 
 - **Coleta diária** (`coleta-diaria.yml`): roda todo dia às 06:17 (Brasília) e
-  coleta os dias da última semana que ainda faltam (recupera falhas).
+  coleta os dias das últimas duas semanas que ainda faltam (recupera falhas do PNCP) e apaga os dados com mais de 14 meses (`coleta/limpar.py`).
 - **Carga histórica** (`carga-historica.yml`): execução manual, qualquer período
   (aba *Actions* → *Carga histórica* → *Run workflow* → informar o primeiro e o último mês, `AAAA-MM`).
 

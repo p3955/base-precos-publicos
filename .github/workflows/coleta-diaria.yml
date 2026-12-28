@@ -24,14 +24,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Coletar os últimos 3 dias que faltam
+      - name: Coletar os dias das últimas duas semanas que faltam
         run: python coleta/coletar.py --ontem
+      - name: Apagar dados com mais de 14 meses
+        if: always()
+        run: python coleta/limpar.py --meses 14
       - name: Gravar no repositório
         if: always()
         run: |
           git config user.name "coleta-automatica"
           git config user.email "coleta@users.noreply.github.com"
-          git add dados
+          git add -A dados
           git diff --cached --quiet && exit 0
           git commit -m "Coleta $(date -u +%F)"
           for i in 1 2 3 4 5; do
